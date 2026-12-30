@@ -35,7 +35,7 @@ jobs:
   # Solo si GitHub Pages está activado en Settings > Pages (origen: GitHub Actions). Si no, los datos se comprueban igual.
   publicar:
     needs: datos
-    if: needs.datos.outputs.pages == 'true'
+    if: needs.datos.outputs.pages == 'true' || inputs.solo_web
     runs-on: ubuntu-latest
     permissions: {pages: write, id-token: write}
     environment: {name: github-pages, url: "${{ steps.p.outputs.page_url }}"}
