@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Ayudas a mano</title>
+<meta name="claude:search" content="Buscador de ayudas y subvenciones públicas de España que una persona, un autónomo o una pyme puede pedir hoy. Se elige provincia y tema en azulejos azules y sale una lista ordenada por los días que quedan, con enlace a la ficha oficial de la BDNS. También: buscador de becas, ayudas al alquiler, cheque bebé, emergencia social.">
+<meta name="description" content="Las ayudas públicas que puedes pedir hoy en tu provincia, ordenadas por los días que quedan. Gratis, sin registro y con enlace a la ficha oficial.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1330);--ink:light-dark(#141a33,#eef1ff);--az:light-dark(#1b45b4,#17317f);--az2:light-dark(#12338f,#0f2361);--sua:light-dark(#4a5273,#aeb8dd);--ray:light-dark(#d3daf0,#2a3668);--tomate:light-dark(#c9301c,#ff8a72);--loza:light-dark(#fff,#e9edfb);--link:light-dark(#1b45b4,#a9beff);--pie:light-dark(#eaf0ff,#111b45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",Candara,"Trebuchet MS",sans-serif;overflow-x:clip}
+.band{padding-inline:max(16px,calc((100vw - 1160px)/2),4vw)}
+header{background:var(--az);color:#fff;padding-block:clamp(24px,4vw,44px) 28px}
+h1{font-size:clamp(34px,5.6vw,52px);line-height:1.05;font-weight:800;margin:0 0 8px;text-wrap:balance}
+header p{margin:0 0 20px;max-width:62ch;font-size:18px;color:#e3eaff}
+form{display:grid;grid-template-columns:1.2fr 1fr 1.4fr;gap:12px}
+label{font-weight:700;font-size:15px;display:grid;gap:4px}
+select,input{font:inherit;font-size:17px;height:48px;width:100%;padding:0 12px;border:0;border-radius:4px;background:#fff;color:#141a33}
+:focus-visible{outline:3px solid #ffb5a6;outline-offset:2px}
+#temas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:22px;background:var(--az2);padding:4px}
+#temas button{font:inherit;cursor:pointer;border:0;background:var(--loza);color:#12338f;padding:12px 6px 10px;display:grid;justify-items:center;gap:2px;line-height:1.15;font-weight:700;box-shadow:inset 0 0 0 3px var(--loza),inset 0 0 0 4px #1b45b4}
+#temas svg{width:46px;height:46px}
+#temas small{font-size:14px;font-weight:500;color:#4a5273}
+#temas [aria-pressed=true]{background:#12338f;color:#fff;box-shadow:inset 0 0 0 3px #12338f,inset 0 0 0 4px #fff}
+#temas [aria-pressed=true] small{color:#dbe4ff}#temas [aria-pressed=true] svg{--a:#fff;--b:#8fabff}
+#temas svg{--a:#1b45b4;--b:#9db5f5}
+main{padding-block:26px 48px}
+.cab{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-bottom:8px}
+h2{font-size:27px;line-height:1.15;margin:0;font-weight:800}
+.est{display:flex;flex-wrap:wrap;gap:6px}
+.est button,.mas{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border:1.5px solid var(--link);border-radius:4px;background:none;color:var(--link);cursor:pointer}
+.est [aria-pressed=true]{background:var(--az);border-color:var(--az);color:#fff}
+#lista{list-style:none;margin:0;padding:0}
+#lista li{border-top:1px solid var(--ray)}
+details summary{display:grid;grid-template-columns:104px 1fr;gap:18px;padding:16px 0;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.pl{line-height:1.05;font-weight:700;font-size:15px}.pl b{display:block;font-size:38px;font-weight:800;line-height:1}
+.ya{color:var(--tomate)}
+h3{margin:0 0 3px;font-size:19px;line-height:1.28;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+[open] h3{-webkit-line-clamp:none}
+summary:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.do{color:var(--sua);font-size:16px}
+.det{padding:0 0 20px 122px;display:grid;gap:10px;max-width:78ch}
+.det p{margin:0;overflow-wrap:anywhere}.det a{color:var(--link);font-weight:700}
+.ir{display:flex;flex-wrap:wrap;gap:10px 22px}.ir a{min-height:44px;display:inline-flex;align-items:center}
+.ir a:first-child{background:var(--az);color:#fff;padding:0 16px;border-radius:4px;text-decoration:none}
+.nada{padding:28px 0;border-top:1px solid var(--ray);max-width:60ch}
+footer{background:var(--pie);padding-block:30px 44px}
+footer div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+footer h2{font-size:20px;margin-bottom:4px}footer p{margin:0;font-size:16px}
+footer a{color:var(--link)}
+@media(max-width:760px){form{grid-template-columns:1fr 1fr}form label:last-child{grid-column:1/-1}footer div{grid-template-columns:1fr}
+ details summary{grid-template-columns:74px 1fr;gap:12px}.pl b{font-size:32px}.det{padding-left:0}}
+@media(max-width:520px){#temas button{padding:8px 2px;font-size:14px;overflow-wrap:anywhere}#temas svg{width:34px;height:34px}#temas small{font-size:13px}h3{font-size:18px}}
+</style></head><body>
+<header class="band">
+<h1>Ayudas que puedes pedir hoy</h1>
+<p id="intro">Subvenciones, becas y premios públicos de toda España, sin los que ya están dados a dedo ni los que han cerrado.</p>
+<form id="f">
+<label for="zona">Dónde vives<select id="zona"><option value="">Toda España</option></select></label>
+<label for="soy">Para quién<select id="soy"><option value="1">Para mí o mi familia</option><option value="2">Autónomo o pyme</option></select></label>
+<label for="q">Buscar<input id="q" type="search" placeholder="alquiler, dentista, máster, taxi…" autocomplete="off"></label>
+</form>
+<div id="temas" role="group" aria-label="Temas"></div>
+</header>
+<main class="band">
+<div class="cab"><h2 id="cuantas" aria-live="polite">Cargando las ayudas…</h2><div class="est" id="est" role="group" aria-label="Plazo"></div></div>
+<ul id="lista"></ul><p id="pie"></p>
+</main>
+<footer class="band"><div>
+<section><h2>De dónde sale</h2><p id="fuente"></p></section>
+<section><h2>Antes de pedirla</h2><p>Esto es un índice, no un trámite: aquí no se solicita nada ni se piden datos. Los requisitos, el importe y el plazo que valen son los de la ficha oficial.</p></section>
+<section><h2>Lo que puede fallar</h2><p>El tema se asigna solo, leyendo el título, y a veces se equivoca. Si no eliges tema, los premios y concursos salen al final. Cuando la fuente da el plazo en días hábiles sin fecha, lo verás tal cual, en «Plazo por confirmar».</p></section>
+</div></footer>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const A='fill="var(--a)"',B='fill="var(--b)"',L='fill="none" stroke="var(--a)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+const TEMAS=[
+['vivienda','Vivienda',`<path ${B} d="M11 24h26v17H11z"/><path ${A} d="M24 7 5 24h38zM20 30h8v11h-8z"/>`],
+['familia','Hijos y familia',`<path ${B} d="M8 20h28a14 14 0 0 1-28 0z"/><path ${A} d="M22 20V6a14 14 0 0 1 14 14z"/><path ${L} d="M36 20l6-6"/><circle ${A} cx="15" cy="39" r="4"/><circle ${A} cx="30" cy="39" r="4"/>`],
+['estudios','Becas y estudios',`<path ${B} d="M13 24v10c6 5 16 5 22 0V24l-11 5z"/><path ${A} d="M24 9 3 19l21 10 21-10z"/><path ${L} d="M41 21v13"/>`],
+['social','Apuros y renta',`<circle ${B} cx="24" cy="24" r="17"/><circle ${L} cx="24" cy="24" r="17"/><path ${L} d="M31 17a9 9 0 1 0 0 14M14 22h12M14 27h11"/>`],
+['salud','Salud y cuidados',`<path ${B} d="M24 42C8 31 5 22 8 15c4-8 13-7 16 0 3-7 12-8 16 0 3 7 0 16-16 27z"/><path ${A} d="M21 17h6v6h6v6h-6v6h-6v-6h-6v-6h6z"/>`],
+['coche-energia','Coche y energía',`<path ${B} d="M6 25h36v11H6z"/><path ${A} d="M12 14h24l5 11H7z"/><circle ${A} cx="14" cy="37" r="5"/><circle ${A} cx="34" cy="37" r="5"/>`],
+['empleo','Trabajo',`<path ${B} d="M5 16h38v24H5z"/><path ${L} d="M17 15v-6h14v6"/><path ${A} d="M5 16h38v10H28v4h-8v-4H5z"/>`],
+['negocio','Negocio',`<path ${B} d="M9 22h30v19H9z"/><path ${A} d="M8 8h32l4 13a5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0 5 5 0 0 1-10 0zM27 28h8v13h-8z"/>`],
+['campo','Campo y pesca',`<path ${L} d="M24 43V12"/><path ${A} d="M24 22c-10 0-13-6-13-12 9 0 13 5 13 12zM24 36c10 0 13-6 13-12-9 0-13 5-13 12z"/><path ${B} d="M24 36c-10 0-13-6-13-12 9 0 13 5 13 12zM24 22c10 0 13-6 13-12-9 0-13 5-13 12z"/>`],
+['cultura','Premios y cultura',`<path ${B} d="M12 8h24v9a12 12 0 0 1-24 0z"/><path ${L} d="M12 11H5c0 8 4 11 8 11M36 11h7c0 8-4 11-8 11"/><path ${A} d="M21 28h6v7h7v6H14v-6h7z"/>`]];
+const EST=[['abierta','Abiertas'],['pronto','Abren pronto'],['confirmar','Plazo por confirmar']];
+let D,prov={},st={zona:'',soy:'1',q:'',tema:'',est:'abierta'},n=40;
+try{Object.assign(st,JSON.parse(localStorage.ayudas||'{}'))}catch{}
+const guarda=()=>{try{localStorage.ayudas=JSON.stringify(st)}catch{}};
+const dia=s=>{const[a,m,d]=s.split('-');return new Date(a,m-1,d)},hoy=(d=>new Date(d.getFullYear(),d.getMonth(),d.getDate()))(new Date());
+const faltan=s=>Math.round((dia(s)-hoy)/864e5),larga=s=>dia(s).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+const num=x=>x.toLocaleString('es-ES',{useGrouping:'always'});
+// El estado se recalcula con la fecha de quien mira: una ayuda vencida desaparece aunque los datos sean de ayer.
+const estado=a=>a.h&&faltan(a.h)<0?'':a.d&&faltan(a.d)>0?'pronto':a.e==='pronto'?(a.h?'abierta':'confirmar'):a.e;
+const nombre=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\/('-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|I|En)(?= )/g,m=>m.toLowerCase()):s;
+function donde(a){
+ if(!a.l)return'ámbito sin indicar';if(!a.l.length)return'toda España';
+ if(a.l.length===1)return prov[a.l[0]]||'';
+ const c=D.zonas.find(z=>z[1].length===a.l.length&&z[1].every(p=>a.l.includes(p[0])));
+ return c?c[0]:a.l.length+' provincias';
+}
+function plazo(a){
+ if(a.x==='pronto'){const f=faltan(a.d);return`<span class="pl">abre en<b>${num(f)}</b>${f===1?'día':'días'}</span>`}
+ if(a.h){const f=faltan(a.h);return f===0?'<span class="pl ya">último día<b>hoy</b></span>':`<span class="pl${f<=10?' ya':''}">${f===1?'queda':'quedan'}<b>${num(f)}</b>${f===1?'día':'días'}</span>`}
+ return a.x==='abierta'?'<span class="pl">abierta, sin fecha de cierre</span>':'<span class="pl">plazo por confirmar</span>';
+}
+function ficha(a){
+ const p=[];
+ if(a.of)p.push(`<p><b>Nombre oficial:</b> ${esc(a.of)}</p>`);
+ const f=[a.d?'del '+larga(a.d):a.td?'desde: '+a.td:'',a.h?(a.d?'al ':'hasta el ')+larga(a.h):a.th?'hasta: '+a.th:''].filter(Boolean).join(a.d&&a.h?' ':' · ');
+ if(f)p.push(`<p><b>Plazo:</b> ${esc(f)}</p>`);
+ if(a.m)p.push(`<p><b>Dinero total a repartir:</b> ${num(Math.round(a.m))} € entre todas las solicitudes</p>`);
+ if(a.r)p.push(`<p class="do">Registrada el ${larga(a.r)} · BDNS ${esc(a.id)}</p>`);
+ p.push(`<p class="ir"><a href="https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Ver la ficha oficial</a>${a.s?`<a href="${esc(a.s)}" target="_blank" rel="noopener">Sede electrónica</a>`:''}${a.b?`<a href="${esc(a.b)}" target="_blank" rel="noopener">Bases</a>`:''}</p>`);
+ return p.join('');
+}
+function pinta(){
+ const q=llano(st.q).split(/\s+/).filter(Boolean),base=D.ayudas.filter(a=>(a.p&+st.soy)&&(!st.zona||a.l&&(!a.l.length||a.l.includes(st.zona)))&&q.every(w=>a.b0.includes(w)));
+ const delEst=base.filter(a=>a.x===st.est),c={};delEst.forEach(a=>c[a.k]=(c[a.k]||0)+1);
+ $('temas').innerHTML=TEMAS.map(([k,t,s])=>`<button type="button" data-k="${k}" aria-pressed="${st.tema===k}"><svg viewBox="0 0 48 48" aria-hidden="true">${s}</svg>${t}<small>${num(c[k]||0)}</small></button>`).join('');
+ const conTema=base.filter(a=>!st.tema||a.k===st.tema),v=conTema.filter(a=>a.x===st.est);
+ $('est').innerHTML=EST.map(([k,t])=>`<button type="button" data-e="${k}" aria-pressed="${st.est===k}">${t} (${num(conTema.filter(a=>a.x===k).length)})</button>`).join('');
+ // Con provincia elegida, primero lo que es solo de allí; después lo de toda la comunidad y lo estatal.
+ const lej=a=>!st.zona?0:a.l.length===1?0:a.l.length?1:2,f=a=>(st.est==='pronto'?a.d:a.h)||'9999';
+ // Sin tema elegido, los premios y concursos van al final: son muchos y tapan lo que hace falta.
+ const pre=a=>!st.tema&&a.k==='cultura'?1:0;
+ v.sort((a,b)=>pre(a)-pre(b)||lej(a)-lej(b)||f(a).localeCompare(f(b))||a.id-b.id);
+ const t=TEMAS.find(x=>x[0]===st.tema),lugar=st.zona?' en '+prov[st.zona]:'';
+ $('cuantas').textContent=(v.length===1?'1 ayuda':num(v.length)+' ayudas')+(t?' de '+t[1].toLowerCase():'')+lugar;
+ $('lista').innerHTML=v.slice(0,n).map(a=>`<li><details><summary>${plazo(a)}<span><h3>${esc(a.t)}</h3><span class="do">${esc(nombre(a.o||''))} · ${esc(donde(a))}</span></span></summary><div class="det">${ficha(a)}</div></details></li>`).join('')||'<li class="nada">No hay ninguna con estos filtros. Prueba a quitar el tema, a buscar otra palabra o a mirar las que abren pronto.</li>';
+ $('pie').innerHTML=v.length>n?`<button type="button" class="mas" id="mas">Ver ${num(Math.min(40,v.length-n))} más</button>`:'';
+}
+const cambia=()=>{n=40;guarda();pinta()};
+$('f').onsubmit=e=>e.preventDefault();
+$('f').oninput=e=>{st[e.target.id]=e.target.value;cambia()};
+$('temas').onclick=e=>{const b=e.target.closest('button');if(b){st.tema=st.tema===b.dataset.k?'':b.dataset.k;cambia();$('temas').querySelector(`[data-k="${b.dataset.k}"]`).focus()}};
+$('est').onclick=e=>{const b=e.target.closest('button');if(b){st.est=b.dataset.e;cambia();$('est').querySelector(`[data-e="${st.est}"]`).focus()}};
+$('pie').onclick=e=>{if(e.target.id==='mas'){const i=n;n+=40;pinta();$('lista').children[i]?.querySelector('summary').focus()}};
+fetch('ayudas.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(d=>{
+ D=d;d.zonas.forEach(z=>z[1].forEach(p=>prov[p[0]]=p[1]));
+ d.ayudas.forEach(a=>{a.x=estado(a);a.b0=llano([a.t,a.of,a.o,donde(a)].join(' '))});d.ayudas=d.ayudas.filter(a=>a.x);
+ $('zona').insertAdjacentHTML('beforeend',d.zonas.map(z=>`<optgroup label="${esc(z[0])}">${z[1].map(p=>`<option value="${esc(p[0])}">${esc(p[1])}</option>`).join('')}</optgroup>`).join(''));
+ for(const k of['zona','soy','q'])$(k).value=st[k];if($('zona').value!==st.zona)st.zona=$('zona').value='';
+ $('fuente').innerHTML=`Origen de los datos: Intervención General de la Administración del Estado (Base de Datos Nacional de Subvenciones), consultada el ${larga(d.hoy)}, con <a href="https://www.infosubvenciones.es/bdnstrans/GE/es/avisolegal" target="_blank" rel="noopener">estas condiciones de uso</a>. De ${num(d.miradas)} convocatorias para personas y negocios revisadas, ${num(d.ayudas.length)} se pueden pedir o están a punto de abrir. Esta página es independiente: la Administración ni participa en ella ni la respalda.`;
+ pinta();
+}).catch(()=>{$('cuantas').textContent='No se han podido cargar las ayudas. Recarga la página dentro de un momento.'});
+}</script></body></html>

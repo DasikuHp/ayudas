@@ -1,0 +1,36 @@
+name: Actualizar ayudas
+on:
+  schedule: [{cron: "17 5 * * *"}]
+  push: {branches: [main]}
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency: {group: ayudas}
+jobs:
+  datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs: {pages: "${{ steps.v.outputs.pages }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: python pruebas/prueba.py
+      - uses: actions/cache@v4
+        with: {path: datos/bruto.jsonl, key: "bruto-${{ github.run_id }}", restore-keys: bruto-}
+      - run: python recoge.py
+      - run: python prepara.py
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: sitio}
+      - id: v
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: echo "pages=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" | tee -a "$GITHUB_OUTPUT"
+  # Solo si GitHub Pages está activado en Settings > Pages (origen: GitHub Actions). Si no, los datos se comprueban igual.
+  publicar:
+    needs: datos
+    if: needs.datos.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions: {pages: write, id-token: write}
+    environment: {name: github-pages, url: "${{ steps.p.outputs.page_url }}"}
+    steps:
+      - id: p
+        uses: actions/deploy-pages@v4
