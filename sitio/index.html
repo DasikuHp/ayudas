@@ -41,6 +41,7 @@ h3{margin:0 0 3px;font-size:19px;line-height:1.28;font-weight:700;overflow-wrap:
 [open] h3{-webkit-line-clamp:none}
 summary:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 .do{color:var(--sua);font-size:16px}
+.det .ojo{border-left:4px solid var(--tomate);padding-left:12px}.ojo b{color:var(--tomate)}
 .det{padding:0 0 20px 122px;display:grid;gap:10px;max-width:78ch}
 .det p{margin:0;overflow-wrap:anywhere}.det a{color:var(--link);font-weight:700}
 .ir{display:flex;flex-wrap:wrap;gap:10px 22px}.ir a{min-height:44px;display:inline-flex;align-items:center}
@@ -71,7 +72,7 @@ footer a{color:var(--link)}
 <footer class="band"><div>
 <section><h2>De dónde sale</h2><p id="fuente"></p></section>
 <section><h2>Antes de pedirla</h2><p>Esto es un índice, no un trámite: aquí no se solicita nada ni se piden datos. Los requisitos, el importe y el plazo que valen son los de la ficha oficial.</p></section>
-<section><h2>Lo que puede fallar</h2><p>El tema se asigna solo, leyendo el título, y a veces se equivoca. Si no eliges tema, los premios y concursos salen al final. Cuando la fuente da el plazo en días hábiles sin fecha, lo verás tal cual, en «Plazo por confirmar».</p></section>
+<section><h2>Lo que puede fallar</h2><p>El tema se asigna solo, leyendo el título, y a veces se equivoca. Si no eliges tema, los premios y concursos salen al final. Comparamos el plazo de la ficha oficial con el del anuncio. Si no coinciden, te avisamos; si el anuncio dice que ya cerró, la quitamos. Cuando no hay anuncio con el que comparar, también lo decimos.</p></section>
 </div></footer>
 <script>{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -96,7 +97,7 @@ const dia=s=>{const[a,m,d]=s.split('-');return new Date(a,m-1,d)},hoy=(d=>new Da
 const faltan=s=>Math.round((dia(s)-hoy)/864e5),larga=s=>dia(s).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
 const num=x=>x.toLocaleString('es-ES',{useGrouping:'always'});
 // El estado se recalcula con la fecha de quien mira: una ayuda vencida desaparece aunque los datos sean de ayer.
-const estado=a=>a.h&&faltan(a.h)<0?'':a.d&&faltan(a.d)>0?'pronto':a.e==='pronto'?(a.h?'abierta':'confirmar'):a.e;
+const estado=a=>a.e==='confirmar'?a.e:a.h&&faltan(a.h)<0?'':a.d&&faltan(a.d)>0?'pronto':a.e==='pronto'?(a.h?'abierta':'confirmar'):a.e;
 const nombre=s=>s===s.toUpperCase()?s.toLowerCase().replace(/(^|[\s\/('-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()).replace(/ (De|Del|La|Las|Los|El|Y|I|En)(?= )/g,m=>m.toLowerCase()):s;
 function donde(a){
  if(!a.l)return'ámbito sin indicar';if(!a.l.length)return'toda España';
@@ -109,11 +110,24 @@ function plazo(a){
  if(a.h){const f=faltan(a.h);return f===0?'<span class="pl ya">último día<b>hoy</b></span>':`<span class="pl${f<=10?' ya':''}">${f===1?'queda':'quedan'}<b>${num(f)}</b>${f===1?'día':'días'}</span>`}
  return a.x==='abierta'?'<span class="pl">abierta, sin fecha de cierre</span>':'<span class="pl">plazo por confirmar</span>';
 }
+// a.w = [clase, fecha de la ficha, lo que dice el anuncio, cuándo se publicó]. Lo anunciado es una fecha o «15 días hábiles».
+const anuncio=(d,p)=>/^\d{4}-/.test(d)?larga(d):d+(p?` (se publicó el ${larga(p)})`:'');
+function ojo(a){
+ if(!a.w)return'';
+ const[c,f,d,p]=a.w,x=d?anuncio(d,p):'';
+ return`<p class="ojo"><b>Ojo con el plazo.</b> ${esc(c==='despues'?`La ficha oficial dice ${larga(f)}, pero el anuncio dice ${x}. Usamos la primera fecha.`
+  :c==='antes'&&a.h?`El anuncio oficial dice ${x}, aunque la ficha diga ${larga(f)}. Usamos la primera fecha.`
+  :c==='relleno'?`La ficha oficial dice ${larga(f)}, una fecha que a menudo se pone de relleno, y no hemos podido contrastarla con el anuncio. Puede que haya cerrado: compruébalo antes de prepararla.`
+  :c==='amplia'?`La ficha oficial la da por cerrada el ${larga(f)}, pero el anuncio dice ${x}. Compruébalo antes de prepararla.`
+  :`La ficha oficial dice ${larga(f)}, pero el anuncio dice ${x}. Puede que haya cerrado${c==='cierra'?'':' o que cierre pronto'}: compruébalo antes de prepararla.`)}</p>`;
+}
 function ficha(a){
- const p=[];
+ const p=[ojo(a)];
  if(a.of)p.push(`<p><b>Nombre oficial:</b> ${esc(a.of)}</p>`);
  const f=[a.d?'del '+larga(a.d):a.td?'desde: '+a.td:'',a.h?(a.d?'al ':'hasta el ')+larga(a.h):a.th?'hasta: '+a.th:''].filter(Boolean).join(a.d&&a.h?' ':' · ');
- if(f)p.push(`<p><b>Plazo:</b> ${esc(f)}</p>`);
+ if(f&&!(a.w&&!a.h))p.push(`<p><b>Plazo:</b> ${esc(f)}</p>`);
+ if(a.ad)p.push(`<p><b>Según el anuncio oficial:</b> ${a.ad[0]==='varios'?'hay varios plazos, según el caso. Míralos en la ficha oficial.':esc(anuncio(...a.ad))}</p>`);
+ if(a.h&&!a.w)p.push(`<p class="do">${a.v?'Cuadra con el plazo del anuncio oficial.':'Esta fecha solo consta en la ficha: no hemos podido contrastarla con el anuncio oficial.'}</p>`);
  if(a.m)p.push(`<p><b>Dinero total a repartir:</b> ${num(Math.round(a.m))} € entre todas las solicitudes</p>`);
  if(a.r)p.push(`<p class="do">Registrada el ${larga(a.r)} · BDNS ${esc(a.id)}</p>`);
  p.push(`<p class="ir"><a href="https://www.infosubvenciones.es/bdnstrans/GE/es/convocatorias/${encodeURIComponent(a.id)}" target="_blank" rel="noopener">Ver la ficha oficial</a>${a.s?`<a href="${esc(a.s)}" target="_blank" rel="noopener">Sede electrónica</a>`:''}${a.b?`<a href="${esc(a.b)}" target="_blank" rel="noopener">Bases</a>`:''}</p>`);

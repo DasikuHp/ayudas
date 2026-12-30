@@ -1,18 +1,17 @@
 """datos/bruto.jsonl -> datos/ayudas.json: solo lo que alguien puede pedir hoy o pronto, en temas de la vida normal.
 
-Regla de la casa: ninguna fecha ni importe se deduce. Si la fuente solo da el plazo en texto, se enseña ese texto.
+Regla de la casa: no se enseña ninguna fecha ni importe deducidos. Si la fuente solo da el plazo en texto, se enseña ese
+texto. Y una ayuda solo sale como abierta si el anuncio oficial, cuando lo hay, no dice lo contrario (plazos.py).
 """
-import datetime as dt, json, os, re, sys, unicodedata
+import datetime as dt, json, os, re, sys
+
+from plazos import anunciado, caducado, contrasta, fecha, llano
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PERSONA = "PERSONAS FÍSICAS QUE NO DESARROLLAN ACTIVIDAD ECONÓMICA"
 NEGOCIO = "PYME Y PERSONAS FÍSICAS QUE DESARROLLAN ACTIVIDAD ECONÓMICA"
 MINIMO = 500  # por debajo no se genera nada: mejor los datos de ayer que una página vacía
 RECIENTE = 45  # días desde el registro en que un plazo sin fecha todavía puede estar vivo
-
-
-def llano(s):
-    return "".join(c for c in unicodedata.normalize("NFD", (s or "").lower()) if unicodedata.category(c) != "Mn")
 
 
 # El primero que casa manda; el orden va de lo concreto a lo general.
@@ -35,7 +34,7 @@ FINALIDAD = {"acceso a la vivienda": "vivienda", "agricultura": "campo", "comerc
              "educacion": "estudios", "fomento del empleo": "empleo", "industria": "negocio", "investigacion": "estudios",
              "sanidad": "salud", "servicios sociales": "social", "otras prestaciones": "social", "transporte": "coche-energia"}
 # Dadas a dedo a un beneficiario con nombre: están en el registro, pero no se pueden solicitar.
-A_DEDO = re.compile(r"nominativ|nominad[ao]|concesion directa a|convenio (de colaboracion )?(entre|con)\b|subvencio(n)? directa a|a favor de")
+A_DEDO = re.compile(r"nominativ|nominad[ao]|concesion directa,? a |convenio (de colaboracion )?(entre|con)\b|subvencio(n)? directa a|a favor de")
 
 
 COMUNES = set("ayuntamiento ajuntament universidad universitat comunidad provincia diputacion diputacio consejo cabildo consell comarca comarcal provincial insular "
@@ -107,13 +106,6 @@ def lee_arbol():
     return arbol, nombres
 
 
-def fecha(s):
-    try:
-        return dt.date.fromisoformat((s or "")[:10])
-    except ValueError:
-        return None
-
-
 MESES = {m: i + 1 for i, m in enumerate("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split())}
 
 
@@ -132,7 +124,7 @@ def fecha_escrita(s):
         return None
 
 
-def estado(x, hoy):
+def estado(x, hoy, vigente=False):
     """abierta | pronto | confirmar | None (no se enseña)"""
     d, h = fecha(x["desde"]), fecha(x["hasta"])
     if d and h and h < d:
@@ -141,10 +133,12 @@ def estado(x, hoy):
         return None if h < hoy else "pronto" if d and d > hoy else "abierta"
     if d and d > hoy:
         return "pronto"
+    if not vigente and caducado(x.get("txtHasta"), max(filter(None, (d, fecha(x["registro"]))), default=None), hoy):
+        return None
     if x.get("abierto"):
         return "abierta"
     txt, reg = llano(x.get("txtHasta")), fecha(x["registro"])
-    if txt and "sin plazo" not in txt and reg and (hoy - reg).days <= RECIENTE:
+    if vigente or txt and "sin plazo" not in txt and reg and (hoy - reg).days <= RECIENTE:
         return "confirmar"
     return None
 
@@ -168,7 +162,12 @@ def prepara(filas, hoy, arbol):
             fuera("a dedo"); continue
         if not ({PERSONA, NEGOCIO} & set(x["para"])):
             fuera("no es para personas ni negocios"); continue
-        e = estado(x, hoy)
+        an = anunciado(x.get("anuncios"))
+        hasta, forzado, aviso, contrastada = contrasta(fecha(x["hasta"]), an, hoy, bool(fecha_escrita(x["txtHasta"])))
+        if forzado == "cerrada":
+            fuera("el anuncio oficial dice que ya cerró" if fecha(x["hasta"]) else "plazo cerrado o sin plazo"); continue
+        ficha_dice, x["hasta"] = x["hasta"], hasta.isoformat() if hasta else None
+        e = forzado or estado(x, hoy, bool(an))
         if not e:
             fuera("plazo cerrado o sin plazo"); continue
         t = titulo(x["nombre"], x["organo"]) or re.sub(r"\s+", " ", x["nombre"]).strip()
@@ -177,9 +176,13 @@ def prepara(filas, hoy, arbol):
         limpio = re.sub(r"\s+", " ", x["nombre"]).strip()
         for k, v in (("of", limpio if limpio != t else None), ("r", x["registro"]), ("d", x["desde"]), ("h", x["hasta"]), ("m", x["total"] or None),
                      ("td", x["txtDesde"] if not x["desde"] else None), ("th", x["txtHasta"] if not x["hasta"] else None),
+                     ("v", int(contrastada)), ("w", [aviso, ficha_dice, an and an["dice"], an and an["pub"]] if aviso else None),
+                     ("ad", (["varios"] if an["varios"] else [an["dice"], an["pub"]]) if an and not aviso and not x["hasta"] else None),
                      ("b", web(x["bases"])), ("s", web(x["sede"]))):
             if v:
                 o[k] = re.sub(r"\s+", " ", v).strip() if isinstance(v, str) else v
+        if e == "confirmar":
+            o.pop("h", None)  # sin fecha fiable no hay cuenta atrás; la que da la ficha va en el aviso
         out.append(o)
     orden = {"abierta": 0, "pronto": 1, "confirmar": 2}
     out.sort(key=lambda o:

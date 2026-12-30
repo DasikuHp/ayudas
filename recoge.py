@@ -4,13 +4,14 @@ Uso: python recoge.py [dias]     Solo biblioteca estándar. Guarda en datos/brut
 lo ya descargado no se repite, salvo lo registrado en los últimos REVISA días y lo que sigue abierto y no se ha
 mirado en ese tiempo, porque puede cambiar.
 """
-import concurrent.futures as cf, datetime as dt, json, os, sys, threading, time, urllib.parse, urllib.request
+import concurrent.futures as cf, datetime as dt, html, json, os, re, sys, threading, time, urllib.parse, urllib.request
 
 API = "https://www.infosubvenciones.es/bdnstrans/api/"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 BRUTO = os.path.join(AQUI, "datos", "bruto.jsonl")
 BENEFICIARIOS = {1: "persona", 3: "negocio"}
 HILOS, PAGINA, REVISA = 5, 200, 7
+DIAS = 365  # hay ayudas abiertas casi un año entero; mirando solo lo reciente se pierden
 
 
 def pide(ruta, **q):
@@ -42,6 +43,10 @@ def lista(desde, hasta):
     return vistos
 
 
+def texto(s):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s or ""))).strip()
+
+
 def resume(d):
     o = d.get("organo") or {}
     return {
@@ -54,7 +59,8 @@ def resume(d):
         "bases": d.get("urlBasesReguladoras"), "sede": d.get("sedeElectronica"), "registro": d.get("fechaRecepcion"),
         "desde": d.get("fechaInicioSolicitud"), "hasta": d.get("fechaFinSolicitud"), "abierto": d.get("abierto"),
         "txtDesde": d.get("textInicio"), "txtHasta": d.get("textFin"),
-        "boletin": next((a.get("url") for a in d.get("anuncios") or [] if a.get("url")), None),
+        # El anuncio del boletín es lo que vale; las fechas de la ficha a veces lo contradicen (ver prepara.py).
+        "anuncios": [{"pub": a.get("datPublicacion"), "url": a.get("url"), "txt": texto(a.get("texto"))} for a in d.get("anuncios") or []],
         "docs": len(d.get("documentos") or []),
     }
 
@@ -70,9 +76,12 @@ def main(dias):
                 tengo[x["id"]] = x
     todas = lista(hoy - dt.timedelta(days=dias), hoy)
     revisa = (hoy - dt.timedelta(days=REVISA)).isoformat()
-    faltan = {n for n, f in todas.items() if n not in tengo or f >= revisa}
-    # Las que siguen abiertas se vuelven a mirar cada semana: los plazos se amplían y las convocatorias se anulan.
-    faltan |= {n for n, x in tengo.items() if (x["hasta"] or "") >= hoy.isoformat() and x["visto"] < revisa}
+    faltan = {n for n, f in todas.items() if n not in tengo or f >= revisa or "anuncios" not in tengo[n]}
+    # Las que pueden seguir vivas se vuelven a mirar cada semana: los plazos se amplían, las convocatorias se anulan y
+    # el anuncio puede salir en el boletín días después del registro.
+    reciente = (hoy - dt.timedelta(days=60)).isoformat()
+    faltan |= {n for n, x in tengo.items() if x["visto"] < revisa and
+               ((x["hasta"] or "") >= hoy.isoformat() or not x["hasta"] and (x["registro"] or "") >= reciente)}
     print(f"{len(todas)} convocatorias en {dias} días; {len(faltan)} por descargar", flush=True)
     cerrojo, fallos, hechas = threading.Lock(), [], 0
     with open(BRUTO, "a", encoding="utf-8") as f, cf.ThreadPoolExecutor(HILOS) as ex:
@@ -101,4 +110,4 @@ def main(dias):
 
 
 if __name__ == "__main__":
-    sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else 90))
+    sys.exit(main(int(sys.argv[1]) if len(sys.argv) > 1 else DIAS))

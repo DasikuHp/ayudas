@@ -8,7 +8,7 @@ concurrency: {group: ayudas}
 jobs:
   datos:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 180  # la primera pasada baja un año entero; las siguientes, solo lo nuevo
     outputs: {pages: "${{ steps.v.outputs.pages }}"}
     steps:
       - uses: actions/checkout@v4

@@ -5,7 +5,8 @@ provincia y tema, ordenados por los días que quedan. Sin registro.
 
 | Archivo | Qué hace |
 |---|---|
-| `recoge.py` | Baja de la BDNS (fuente oficial) las convocatorias de los últimos 90 días. Incremental. |
+| `recoge.py` | Baja de la BDNS (fuente oficial) las convocatorias del último año, con el texto de su anuncio. Incremental: la primera vez tarda en torno a una hora; después, minutos. |
+| `plazos.py` | Lee el plazo en el anuncio oficial y lo contrasta con la fecha de la ficha. |
 | `prepara.py` | Quita las concedidas a dedo y las cerradas, asigna tema, limpia el título → `sitio/ayudas.json`. |
 | `sitio/` | La página. Estática: sirve en cualquier alojamiento. |
 | `pruebas/prueba.py` | Casos de plazos, concesiones a dedo, lugares, temas y títulos. |
@@ -19,7 +20,12 @@ Solo hace falta Python 3; no hay dependencias.
 
 ## Reglas
 
-- Ninguna fecha ni importe se deduce. Si la fuente dice «20 días hábiles», se enseña eso.
+- No se enseña ninguna fecha ni importe deducidos. Si la fuente dice «20 días hábiles», se enseña eso y cuándo se publicó.
+- La fecha de la ficha no basta: a veces da por abierta una ayuda cuyo anuncio ya cerró. Si hay anuncio y se entiende:
+  - el anuncio dice que ya cerró → no sale (o sale «por confirmar» con aviso, si tiene varias líneas);
+  - las dos fechas no coinciden → se usa la primera y se avisa;
+  - no hay anuncio con el que comparar → sale, y se dice que la fecha solo consta en la ficha.
+- Para eso se cuentan los días hábiles con margen, porque no se conocen los festivos locales. Esa cuenta decide si algo sale; nunca se enseña.
 - Cada ayuda enlaza a su ficha oficial, que es la que vale.
 - Si salen menos de 500 ayudas, no se publica: se quedan los datos del día anterior.
 
@@ -39,4 +45,4 @@ tienen límites más estrictos: aquí no se usan, solo convocatorias.
 ## Pendiente antes de abrirla al público
 
 - Aviso legal con los datos del titular si se cobra o se pone publicidad (LSSI).
-- Comprobar que la BDNS responde a los servidores de GitHub.
+- Las ayudas sin anuncio legible solo tienen la fecha de la ficha. Su plazo está en el PDF de la convocatoria, que aquí no se lee.
