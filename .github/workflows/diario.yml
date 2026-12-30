@@ -10,6 +10,7 @@ concurrency: {group: "ayudas-${{ inputs.solo_web }}"}
 jobs:
   datos:
     runs-on: ubuntu-latest
+    permissions: {contents: read, pages: read}
     timeout-minutes: 180  # la primera pasada baja un año entero; las siguientes, solo lo nuevo
     outputs: {pages: "${{ steps.v.outputs.pages }}"}
     steps:
@@ -28,7 +29,9 @@ jobs:
         with: {path: sitio}
       - id: v
         env: {GH_TOKEN: "${{ github.token }}"}
-        run: echo "pages=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)" | tee -a "$GITHUB_OUTPUT"
+        run: |
+          r=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '"origen: "+.build_type' 2>&1) && p=true || p=false
+          echo "$r"; echo "pages=$p" | tee -a "$GITHUB_OUTPUT"
   # Solo si GitHub Pages está activado en Settings > Pages (origen: GitHub Actions). Si no, los datos se comprueban igual.
   publicar:
     needs: datos
