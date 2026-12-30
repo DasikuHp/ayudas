@@ -1,7 +1,7 @@
 name: Actualizar ayudas
 on:
   schedule: [{cron: "17 5 * * *"}]
-  push: {branches: [main]}
+  push: {branches: [main], paths-ignore: ["**.md"]}
   workflow_dispatch:
 permissions: {contents: read}
 concurrency: {group: ayudas}
