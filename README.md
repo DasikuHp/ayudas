@@ -25,6 +25,9 @@ Solo hace falta Python 3; no hay dependencias.
   - el anuncio dice que ya cerró → no sale (o sale «por confirmar» con aviso, si tiene varias líneas);
   - las dos fechas no coinciden → se usa la primera y se avisa;
   - no hay anuncio con el que comparar → sale, y se dice que la fecha solo consta en la ficha.
+- Un «31 de diciembre» que no se puede contrastar sale «por confirmar»: suele ser un relleno. Medido el 30-12-2026 sobre un año de
+  convocatorias, la ficha daba más plazo que el anuncio en 47 de las 129 que ponen esa fecha y se pueden
+  comprobar (36 %), y en 144 de las otras 3.670 (4 %).
 - Para eso se cuentan los días hábiles con margen, porque no se conocen los festivos locales. Esa cuenta decide si algo sale; nunca se enseña.
 - Cada ayuda enlaza a su ficha oficial, que es la que vale.
 - Si salen menos de 500 ayudas, no se publica: se quedan los datos del día anterior.

@@ -56,9 +56,11 @@ PROPIO = re.compile(r"nacimiento|adopcion|acogimiento|matrimonio|empadron|hecho 
 AJENO = re.compile(r"^[^.;]{0,110}?\b(?:ofertas?|cada un[oa])\b|^[^.;]{0,60}?(\d{1,2} (?:de |d')(?:" + _o(MESES) + r")|notifica|finaliza\w* (?:de |del |la )|concesion|resolucion defin|celebra|inicio de la activ)")
 TRAS_DIAS = re.compile(r"\w+ dias? (?:habil|natural)(?:es)? (?:siguiente|desde|despues|a partir)")
 # Fechas que acompañan al plazo pero son de otra cosa: cuándo se hacen los proyectos, los gastos o los actos.
-DE_OTRA_COSA = re.compile(r"proyecto|comien[cz]|inicie|entre el|ejecut|realiz|gasto|actuacion|activid|periodo subvenc|curso|vigencia|periodo comprendido|estancia|finalizad[oa]s")
+DE_OTRA_COSA = re.compile(r"proyecto|comien[cz]|inicie|de inicio|comprendid|obtenid|posterior|ejecut|realiz|gasto|actuacion|activid|periodo subvenc|curso|vigencia|periodo comprendido|estancia|finalizad[oa]s")
 AMPLIA = re.compile(r"ampliacion del? (?:los )?plazo|ampliar el plazo|se amplia|prorrog")
-VARIOS = re.compile(r"linea [\dab]|segund[oa] (?:plazo|periodo|convocatoria|procedimiento)|primer (?:plazo|periodo)|sucesiv|modalidad|trimestr|cada mes|mensual")
+# Se puede pedir también después: el plazo que se lea no dice cuándo cierra.
+SIGUE = re.compile(r"\babiert[ao]\b[^.;]{0,40}?\b(?:durante|a lo largo de) todo")
+VARIOS = re.compile(r"linea [\dab]|segund[oa] (?:plazo|periodo|convocatoria|procedimiento)|primer (?:plazo|periodo)|sucesiv|tramo|\bfases?\b|plazo ordinario|extraordinari|mes siguiente|se exceptua|\bexcepto\b|modalidad|trimestr|cada mes|mensual")
 
 
 def cuenta(ini, n, u):
@@ -101,7 +103,8 @@ def lee(txt, pub):
             if c:
                 s = s[:c.start()]
         s = re.sub(r"(\b(20\d\d)\b[^.;]{0,60}\d de [a-z]+) de(?:l mismo|l presente| ese(?: mismo)?|l citado) ano", r"\1 de \2", s)
-        varios = bool(VARIOS.search(s) or re.search(r"^.{0,260}\ba\) .*\bb\) ", t[m.start():m.start() + 900]))
+        amplio = t[max(0, m.start() - 40):m.start() + 900]
+        varios = bool(VARIOS.search(amplio) or re.search(r"^.{0,300}\ba\) .*\bb\) ", amplio) or len(re.findall(r"\bsi (?:la|el|las|los) ", amplio)) > 1)
         for g in DIAS.finditer(s):
             pb = PUBLICA.search(g[3])
             if not pb or PROPIO.search(g[3][:pb.start()]) or AJENO.search(g[3]) or OTRO.search(s[max(0, g.start() - 60):g.start()]):
@@ -117,7 +120,10 @@ def lee(txt, pub):
         for g in HASTA.finditer(s):
             d, me, a, d2, m2, a2 = g.groups()
             antes = re.split(r"[.;]", s[:g.start()])[-1][-90:]
-            if DE_OTRA_COSA.search(re.sub(r".*(?:solicitudes|sol.?licituds|instancias)\b", "", antes) + " " + g[0]):
+            tramo = re.search(r"([^.;]{0,50})\bentre (?:el|los dias)\b", antes)
+            if g[0].startswith(("y el", "i el")) and tramo and not re.search(r"presenta|solicit|plazo", tramo[1]):
+                continue  # «estancias entre el 1 de junio y el 31 de julio»
+            if OTRO.search(antes) and not PEDIR.search(antes) or DE_OTRA_COSA.search(re.sub(r".*(?:solicitudes|sol.?licituds|instancias)\b", "", antes) + " " + g[0]):
                 continue
             try:
                 if d and not a:  # sin año: el primero que haya después de publicarse
@@ -136,7 +142,7 @@ def lee(txt, pub):
     return out
 
 
-def anunciado(anuncios):
+def anunciado(anuncios, hoy=None):
     """Lo que dicen juntos todos los anuncios de una convocatoria, o None si no se entiende.
 
     {"min", "max", "dice", "pub", "exacta", "varios", "fechas", "amplia"}. Con varios plazos manda el último: nunca se da por cerrado algo que
@@ -145,7 +151,11 @@ def anunciado(anuncios):
     todo = []
     for a in anuncios or []:
         pub, t = fecha(a.get("pub")), llano(a.get("txt"))
+        if pub and hoy and pub > hoy:  # errata: no se puede haber publicado mañana
+            continue
         l = lee(a.get("txt"), pub)
+        if l and SIGUE.search(t):
+            return None
         if not l and AMPLIA.search(t[:1500]) and "plazo" in t:
             return None  # hay una ampliación que no se sabe leer
         todo += [{**x, "pub": pub.isoformat() if pub else None} for x in l]
@@ -166,6 +176,8 @@ def caducado(txt, ref, hoy):
 
 
 HOLGURA = dt.timedelta(7)
+# Universidades y ayuntamientos no cuentan Navidad o agosto y su ficha lo recoge bien. Las fichas malas fallan por meses.
+HOLGURA_FICHA = dt.timedelta(21)
 
 
 def contrasta(ficha, an, hoy, escrita=False):
@@ -190,7 +202,7 @@ def contrasta(ficha, an, hoy, escrita=False):
         return (None, "confirmar", "amplia", False) if an["min"] >= hoy and (an["amplia"] or not an["varios"]) else (ficha, None, None, True)
     if ficha in an["fechas"] and not an["amplia"]:
         return ficha, None, None, True
-    if ficha > an["max"] + (dt.timedelta(0) if an["exacta"] else HOLGURA):
+    if ficha > an["max"] + (dt.timedelta(0) if an["exacta"] else HOLGURA_FICHA):
         if an["exacta"] and not an["varios"]:
             return an["max"], None, "antes", True
         return ficha, "confirmar", "antes", False

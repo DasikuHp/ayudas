@@ -162,7 +162,7 @@ def prepara(filas, hoy, arbol):
             fuera("a dedo"); continue
         if not ({PERSONA, NEGOCIO} & set(x["para"])):
             fuera("no es para personas ni negocios"); continue
-        an = anunciado(x.get("anuncios"))
+        an = anunciado(x.get("anuncios"), hoy)
         hasta, forzado, aviso, contrastada = contrasta(fecha(x["hasta"]), an, hoy, bool(fecha_escrita(x["txtHasta"])))
         if forzado == "cerrada":
             fuera("el anuncio oficial dice que ya cerró" if fecha(x["hasta"]) else "plazo cerrado o sin plazo"); continue
