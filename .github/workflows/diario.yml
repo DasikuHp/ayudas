@@ -3,8 +3,10 @@ on:
   schedule: [{cron: "17 5 * * *"}]
   push: {branches: [main], paths-ignore: ["**.md"]}
   workflow_dispatch:
+    inputs:
+      solo_web: {type: boolean, default: false, description: "Publicar ya, con los datos guardados en el repositorio, sin descargar"}
 permissions: {contents: read}
-concurrency: {group: ayudas}
+concurrency: {group: "ayudas-${{ inputs.solo_web }}"}
 jobs:
   datos:
     runs-on: ubuntu-latest
@@ -15,10 +17,13 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.13"}
       - run: python pruebas/prueba.py
-      - uses: actions/cache@v4
+      - if: ${{ !inputs.solo_web }}
+        uses: actions/cache@v4
         with: {path: datos/bruto.jsonl, key: "bruto-${{ github.run_id }}", restore-keys: bruto-}
-      - run: python recoge.py
-      - run: python prepara.py
+      - if: ${{ !inputs.solo_web }}
+        run: python recoge.py
+      - if: ${{ !inputs.solo_web }}
+        run: python prepara.py
       - uses: actions/upload-pages-artifact@v3
         with: {path: sitio}
       - id: v

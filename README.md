@@ -43,9 +43,9 @@ tienen límites más estrictos: aquí no se usan, solo convocatorias.
 
 1. Settings → General → Danger Zone: hacer público el repositorio (con uno privado, Pages pide un plan de pago).
 2. Settings → Pages → Source: **GitHub Actions**.
-3. Actions → «Actualizar ayudas» → Run workflow.
+3. Actions → «Actualizar ayudas» → Run workflow. Con «Publicar ya» sale en un minuto con los datos guardados aquí.
 
-## Pendiente antes de abrirla al público
+## Pendiente
 
 - Aviso legal con los datos del titular si se cobra o se pone publicidad (LSSI).
 - Las ayudas sin anuncio legible solo tienen la fecha de la ficha. Su plazo está en el PDF de la convocatoria, que aquí no se lee.
